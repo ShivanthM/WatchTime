@@ -1,0 +1,22 @@
+{
+  "name": "watchtime-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend API for WatchTime",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^9.13.5"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
