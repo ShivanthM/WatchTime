@@ -41,6 +41,10 @@ function createTestApp() {
       return monitor;
     },
     find: () => ({ sort: async () => monitors }),
+    aggregate: async () => monitors.map((monitor) => ({
+      ...monitor,
+      latestCheck: null,
+    })),
     findById: async (id) => monitors.find((monitor) => String(monitor._id) === id) || null,
     findByIdAndDelete: async (id) => {
       const index = monitors.findIndex((monitor) => String(monitor._id) === id);

@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const ApiMonitor = require("../models/api-monitor.model");
+const Incident = require("../models/incident.model");
+const MonitorCheck = require("../models/monitor-check.model");
 const { validateTargetUrl } = require("../services/target-url");
 
 const allowedFields = new Set([
@@ -64,6 +66,8 @@ function validatePayload(body, { partial = false } = {}) {
 
 function createMonitorController({
   apiMonitorModel = ApiMonitor,
+  monitorCheckModel = MonitorCheck,
+  incidentModel = Incident,
   scheduleImmediate = async () => {},
   deleteMonitor,
   urlValidator = validateTargetUrl,
@@ -84,7 +88,35 @@ function createMonitorController({
   }
 
   async function list(req, res) {
-    const monitors = await apiMonitorModel.find().sort({ createdAt: -1 });
+    const monitors = await apiMonitorModel.aggregate([
+      { $sort: { createdAt: -1 } },
+      {
+        $lookup: {
+          from: monitorCheckModel.collection.name,
+          let: { monitorId: "$_id" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$monitorId", "$$monitorId"] } } },
+            { $sort: { checkedAt: -1 } },
+            { $limit: 1 },
+            {
+              $project: {
+                _id: 1,
+                checkedAt: 1,
+                responseTimeMs: 1,
+                statusCode: 1,
+                success: 1,
+              },
+            },
+          ],
+          as: "latestCheck",
+        },
+      },
+      {
+        $addFields: {
+          latestCheck: { $ifNull: [{ $arrayElemAt: ["$latestCheck", 0] }, null] },
+        },
+      },
+    ]);
     res.status(200).json({ monitors });
   }
 
@@ -98,6 +130,36 @@ function createMonitorController({
       throw requestError(404, "Monitor not found");
     }
     res.status(200).json({ monitor });
+  }
+
+  async function listChecks(req, res) {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+      throw requestError(400, "Monitor id is invalid");
+    }
+
+    const monitor = await apiMonitorModel.findById(req.params.id);
+    if (!monitor) {
+      throw requestError(404, "Monitor not found");
+    }
+
+    const checks = await monitorCheckModel
+      .find({ monitorId: req.params.id })
+      .sort({ checkedAt: -1 })
+      .limit(100);
+    res.status(200).json({ checks });
+  }
+
+  async function listIncidents(req, res) {
+    const { status } = req.query;
+    if (status && !["open", "recovered"].includes(status)) {
+      throw requestError(400, "status must be open or recovered");
+    }
+
+    const incidents = await incidentModel
+      .find(status ? { status } : {})
+      .sort({ openedAt: -1 })
+      .populate("monitorId", "name url");
+    res.status(200).json({ incidents });
   }
 
   async function update(req, res) {
@@ -146,7 +208,7 @@ function createMonitorController({
     res.status(204).end();
   }
 
-  return { create, list, getById, update, remove };
+  return { create, list, getById, listChecks, listIncidents, update, remove };
 }
 
 module.exports = { createMonitorController };

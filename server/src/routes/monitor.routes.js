@@ -13,6 +13,7 @@ function createMonitorRoutes(options) {
 
   router.post("/", asyncHandler(controller.create));
   router.get("/", asyncHandler(controller.list));
+  router.get("/:id/checks", asyncHandler(controller.listChecks));
   router.get("/:id", asyncHandler(controller.getById));
   router.patch("/:id", asyncHandler(controller.update));
   router.delete("/:id", asyncHandler(controller.remove));
