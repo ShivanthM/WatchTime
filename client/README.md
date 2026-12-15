@@ -30,6 +30,20 @@ Open the local address printed by Vite (usually `http://localhost:5173`). During
 - Switch between open and recovered incidents.
 - Delete monitors only after confirmation; backend history and incidents are retained.
 - Data refreshes automatically every 15 seconds and can also be refreshed manually.
+## Screenshots
+
+### Monitoring Dashboard
+![Dashboard](../docs/screenshot/dashboard.webp)
+
+### Monitor Details and Check History
+![Monitor Details](../docs/screenshot/monitor-details.webp)
+
+### Incident Management
+![Incidents](../docs/screenshot/incidents.webp)
+
+### Monitor Configuration
+![Edit Monitor](../docs/screenshot/edit-monitor.webp)
+
 
 ## Commands
 
