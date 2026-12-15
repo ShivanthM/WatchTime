@@ -40,15 +40,24 @@ Health checks use **GET only**. Custom methods, request headers, request bodies,
 
 ## Tests and dependency audit
 
-Run each command separately from the server directory:
+Run each command separately in a PowerShell terminal. Start by entering the backend directory:
 
 ```powershell
+Set-Location 'C:\Users\Shivanth M\Downloads\WatchTime\server'
 npm install
-npm test
 npm audit
 ```
 
-Unit and HTTP integration tests use controlled DNS/network and model dependencies; they do not call public endpoints. For optional MongoDB persistence/index tests, set `MONGODB_TEST_URI` to a dedicated test database whose database name contains `test`. The integration test only deletes records it creates and never prints the URI. Do not point it at production.
+Unit and HTTP integration tests use controlled DNS/network and model dependencies; they do not call public endpoints. The optional MongoDB integration test requires `MONGODB_TEST_URI` to target the exact `watchtime_test` database on `127.0.0.1` or `::1`; it rejects remote hosts and all other database names before connecting. It uses real Mongoose models with an injected health-check result sequence, creates no external HTTP traffic, and cleans up only its own uniquely identified records. It never drops the database or prints the URI or credentials. Do not point it at production.
+
+Run the MongoDB-backed test and the full test suite as separate commands. Each command below sets the local test URI in that PowerShell process only:
+
+```powershell
+Set-Location 'C:\Users\Shivanth M\Downloads\WatchTime\server'; $env:MONGODB_TEST_URI='mongodb://127.0.0.1:27017/watchtime_test'; npm run test:mongodb
+Set-Location 'C:\Users\Shivanth M\Downloads\WatchTime\server'; $env:MONGODB_TEST_URI='mongodb://127.0.0.1:27017/watchtime_test'; npm test
+```
+
+`npm run test:mongodb` checks real model persistence, creation-triggered immediate check, due scheduler checks, consecutive failures, a single open incident, recovery, and preserved history after deletion. If your local MongoDB requires authentication, keep credentials only in the terminal's environment variable; do not paste them into files or logs.
 
 ## Files
 

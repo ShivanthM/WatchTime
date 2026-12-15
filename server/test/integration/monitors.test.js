@@ -7,6 +7,8 @@ const { createApp } = require("../../src/app");
 const ApiMonitor = require("../../src/models/api-monitor.model");
 const Incident = require("../../src/models/incident.model");
 const MonitorCheck = require("../../src/models/monitor-check.model");
+const { createMonitorScheduler } = require("../../src/services/monitor-scheduler");
+const { createMonitoringService } = require("../../src/services/monitoring.service");
 
 class TestMonitor {
   constructor(values) {
@@ -55,6 +57,47 @@ function createTestApp() {
 
   return { app, monitors, history, incidents, scheduled };
 }
+
+function validateTestMongoUri(uri) {
+  let parsed;
+  try {
+    parsed = new URL(uri);
+  } catch {
+    throw new Error("MONGODB_TEST_URI must be a valid local MongoDB URI");
+  }
+
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  const databaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  if (
+    parsed.protocol !== "mongodb:" ||
+    !["127.0.0.1", "::1"].includes(hostname) ||
+    databaseName !== "watchtime_test"
+  ) {
+    throw new Error("MONGODB_TEST_URI must target loopback and the watchtime_test database");
+  }
+
+  return parsed;
+}
+
+test("MongoDB test URI validation rejects remote hosts and other databases before connecting", () => {
+  for (const uri of [
+    "mongodb://example.com:27017/watchtime_test",
+    "mongodb://127.0.0.1:27017/watchtime",
+    "mongodb://127.0.0.1.evil.example:27017/watchtime_test",
+    "mongodb+srv://127.0.0.1/watchtime_test",
+  ]) {
+    assert.throws(() => validateTestMongoUri(uri), /must target loopback/);
+  }
+
+  assert.equal(
+    validateTestMongoUri("mongodb://127.0.0.1:27017/watchtime_test").pathname,
+    "/watchtime_test",
+  );
+  assert.equal(
+    validateTestMongoUri("mongodb://[::1]:27017/watchtime_test").hostname.replace(/^\[|\]$/g, ""),
+    "::1",
+  );
+});
 
 test("monitor CRUD validates fields and preserves history and incidents on delete", async () => {
   const state = createTestApp();
@@ -133,47 +176,101 @@ test("MongoDB history and incident indexes preserve records after monitor deleti
   skip: !process.env.MONGODB_TEST_URI,
 }, async () => {
   const uri = process.env.MONGODB_TEST_URI;
-  let databaseName;
-  try {
-    databaseName = new URL(uri).pathname.replace(/^\/+/, "");
-  } catch {
-    throw new Error("MONGODB_TEST_URI must be a valid MongoDB URI");
-  }
-  if (!databaseName.toLowerCase().includes("test")) {
-    throw new Error("MONGODB_TEST_URI must use a dedicated database with 'test' in its name");
-  }
+  validateTestMongoUri(uri);
 
   const runId = crypto.randomUUID();
   let monitorId;
+  let scheduler;
   try {
     await mongoose.connect(uri);
     await Promise.all([ApiMonitor.init(), MonitorCheck.init(), Incident.init()]);
-    const monitor = await ApiMonitor.create({
-      name: `integration-${runId}`,
-      url: "https://example.org/health",
-      active: false,
+    const results = [
+      { success: false, statusCode: 503, responseTimeMs: 20, failureCategory: "http", failureMessage: "HTTP status 503" },
+      { success: false, statusCode: 503, responseTimeMs: 21, failureCategory: "http", failureMessage: "HTTP status 503" },
+      { success: false, statusCode: 503, responseTimeMs: 22, failureCategory: "http", failureMessage: "HTTP status 503" },
+      { success: true, statusCode: 200, responseTimeMs: 18, failureCategory: null, failureMessage: null },
+    ];
+    let checkCount = 0;
+    const monitoringService = createMonitoringService({
+      performCheck: async (targetUrl, options) => {
+        assert.equal(targetUrl, "https://example.org/health");
+        assert.equal(options.timeoutMs, 10000);
+        const result = results[checkCount];
+        checkCount += 1;
+        return result;
+      },
     });
-    monitorId = monitor._id;
-    await MonitorCheck.create({
-      monitorId,
-      responseTimeMs: 20,
-      statusCode: 503,
-      success: false,
-      failureCategory: "http",
-      failureMessage: "HTTP status 503",
+    scheduler = createMonitorScheduler({
+      monitoringService,
+      pollIntervalMs: 20,
+      onError: () => {},
     });
-    await Incident.create({ monitorId, failureCountAtOpen: 3 });
-    await assert.rejects(
-      Incident.create({ monitorId, failureCountAtOpen: 4 }),
-      (error) => error.code === 11000,
-    );
+    const app = createApp({
+      scheduleImmediate: scheduler.runNow,
+      deleteMonitor: scheduler.deleteMonitor,
+      urlValidator: async () => {},
+      onScheduleError: () => {},
+    });
 
-    await ApiMonitor.findByIdAndDelete(monitorId);
-    assert.equal(await MonitorCheck.countDocuments({ monitorId }), 1);
+    const created = await request(app)
+      .post("/api/monitors")
+      .send({
+        name: `integration-${runId}`,
+        url: "https://example.org/health",
+        failureThreshold: 2,
+      });
+    assert.equal(created.status, 201);
+    monitorId = created.body.monitor._id;
+
+    async function waitForCheckCount(expected) {
+      const deadline = Date.now() + 5000;
+      while (Date.now() < deadline) {
+        if (await MonitorCheck.countDocuments({ monitorId }) >= expected) {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      assert.fail(`Timed out waiting for ${expected} stored checks`);
+    }
+
+    async function runScheduledCheck() {
+      await ApiMonitor.updateOne({ _id: monitorId }, { $set: { nextCheckAt: new Date(0) } });
+      await scheduler.pollDue();
+    }
+
+    await waitForCheckCount(1);
+    let monitor = await ApiMonitor.findById(monitorId);
+    assert.equal(monitor.consecutiveFailures, 1);
+    assert.equal(monitor.lastStatus, "failing");
+
+    await runScheduledCheck();
+    monitor = await ApiMonitor.findById(monitorId);
+    assert.equal(monitor.consecutiveFailures, 2);
+    assert.equal(await Incident.countDocuments({ monitorId, status: "open" }), 1);
+
+    await runScheduledCheck();
+    assert.equal(await MonitorCheck.countDocuments({ monitorId }), 3);
+    assert.equal(await Incident.countDocuments({ monitorId, status: "open" }), 1);
+
+    await runScheduledCheck();
+    monitor = await ApiMonitor.findById(monitorId);
+    assert.equal(monitor.consecutiveFailures, 0);
+    assert.equal(monitor.lastStatus, "healthy");
+    assert.equal(await Incident.countDocuments({ monitorId, status: "open" }), 0);
+    assert.equal(await Incident.countDocuments({ monitorId, status: "recovered" }), 1);
+    assert.equal(await MonitorCheck.countDocuments({ monitorId }), 4);
+
+    const removed = await request(app).delete(`/api/monitors/${monitorId}`);
+    assert.equal(removed.status, 204);
+    assert.equal(await ApiMonitor.countDocuments({ _id: monitorId }), 0);
+    assert.equal(await MonitorCheck.countDocuments({ monitorId }), 4);
     assert.equal(await Incident.countDocuments({ monitorId }), 1);
   } catch (error) {
     throw new Error(`MongoDB integration check failed (${error.name || "Error"})`);
   } finally {
+    if (scheduler) {
+      await scheduler.stop();
+    }
     if (mongoose.connection.readyState === 1) {
       if (monitorId) {
         await Promise.all([

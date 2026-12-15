@@ -110,7 +110,7 @@ function createMonitorScheduler({
     await Promise.allSettled([...inFlightChecks]);
   }
 
-  return { runNow, deleteMonitor, start, stop };
+  return { runNow, deleteMonitor, pollDue: poll, start, stop };
 }
 
 module.exports = { createMonitorScheduler };
