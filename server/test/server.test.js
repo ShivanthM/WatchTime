@@ -15,6 +15,6 @@ test("unknown routes use the centralized error response", async () => {
 
   assert.equal(response.status, 404);
   assert.deepEqual(response.body, {
-    error: { message: "Route not found: GET /api/unknown" },
+    error: { message: "Route not found" },
   });
 });
