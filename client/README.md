@@ -98,19 +98,19 @@ The backend must be running for the dashboard to retrieve live application data.
 
 ### Dashboard
 
-![Dashboard](../docs/screenshot/dashboard.webp)
+![Dashboard](../docs/screenshot/dashboard.png)
 
 ### Monitor Details and Check History
 
-![Monitor Details](../docs/screenshot/monitor-details.webp)
+![Monitor Details](../docs/screenshot/monitor-details.png)
 
 ### Incident Management
 
-![Incidents](../docs/screenshot/incidents.webp)
+![Incidents](../docs/screenshot/incidents.png)
 
 ### Monitor Configuration
 
-![Edit Monitor](../docs/screenshot/edit-monitor.webp)
+![Edit Monitor](../docs/screenshot/edit-monitor.png)
 
 ## Testing
 

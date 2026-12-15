@@ -101,19 +101,19 @@ The optional MongoDB integration tests require the dedicated local `watchtime_te
 
 ### Monitoring Dashboard
 
-![WatchTime Dashboard](docs/screenshot/dashboard.webp)
+![WatchTime Dashboard](docs/screenshot/dashboard.png)
 
 ### Monitor Details and Check History
 
-![Monitor Details](docs/screenshot/monitor-details.webp)
+![Monitor Details](docs/screenshot/monitor-details.png)
 
 ### Incident Management
 
-![Open Incidents](docs/screenshot/incidents.webp)
+![Open Incidents](docs/screenshot/incidents.png)
 
 ### Monitor Configuration
 
-![Edit Monitor](docs/screenshot/edit-monitor.webp)
+![Edit Monitor](docs/screenshot/edit-monitor.png)
 
 ## AI-Assisted Development Using Code0
 
