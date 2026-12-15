@@ -6,7 +6,7 @@ WatchTime is a MERN stack application that monitors HTTP endpoints, tracks their
 
 ## Features
 
-- Create, edit and delete API monitors.
+- Create, edit, and delete API monitors.
 - Automatically check monitored endpoints every 60 seconds.
 - Track HTTP response status and response time.
 - Detect consecutive failures.
@@ -28,11 +28,11 @@ WatchTime is a MERN stack application that monitors HTTP endpoints, tracks their
 
 ## Application Architecture
 
-- **React frontend:** Displays monitors, monitoring statistics, check history and incidents.
+- **React frontend:** Displays monitors, monitoring statistics, check history, and incidents.
 - **Express backend:** Provides REST APIs and handles monitor and incident operations.
 - **Monitoring service:** Performs HTTP health checks and processes their results.
 - **Scheduler:** Runs periodic checks and triggers immediate checks when monitors are created or reactivated.
-- **MongoDB:** Stores monitors, check history and incident records.
+- **MongoDB:** Stores monitors, check history, and incident records.
 
 ## Setup and Installation
 
@@ -49,6 +49,8 @@ cd WatchTime
 ```
 
 ### 2. Configure and start the backend
+
+Open a terminal at the project root:
 
 ```powershell
 cd server
@@ -68,7 +70,7 @@ The backend runs on port 3000 by default.
 
 ### 3. Start the frontend
 
-Open a second terminal:
+Open a second terminal at the project root:
 
 ```powershell
 cd client
@@ -84,44 +86,73 @@ The frontend communicates with the backend API at `http://127.0.0.1:3000`.
 
 ## Testing
 
+The following tests and checks were performed:
+
 - Backend test suite: 27 passed, 1 optional MongoDB test skipped in the standard test run.
 - Focused MongoDB integration suite: 5 passed.
 - Frontend tests: 9 passed.
 - Frontend production build: successful.
 - Backend dependency audit: 0 vulnerabilities.
+- Frontend dependency audit: 6 vulnerabilities reported (3 moderate, 1 high, 2 critical). A breaking dependency upgrade was not applied.
 
 The optional MongoDB integration tests require the dedicated local `watchtime_test` database.
 
 ## Screenshots
 
-Add screenshots of:
-1. Main monitoring dashboard.
-2. Monitor details and check history.
-3. Open incidents.
+### Monitoring Dashboard
 
-## Code0 AI Development Experience
+![WatchTime Dashboard](docs/screenshot/dashboard.webp)
 
-Code0 was used as a development assistant throughout the project. The following activities demonstrate its use:
+### Monitor Details and Check History
 
-### 1. Backend foundation
-- Used Code0 to plan the Express backend, configuration, health endpoint and error handling.
-- Independently verified the API tests and health endpoint.
+![Monitor Details](docs/screenshot/monitor-details.webp)
 
-### 2. Monitoring engine
-- Used Code0 to implement monitor management, scheduling and incident handling.
-- Verified consecutive failure detection, incident creation and recovery through tests.
+### Incident Management
 
-### 3. MongoDB integration and test safety
-- Used Code0 to strengthen local MongoDB test URI validation and integration coverage.
-- Independently verified 5 focused MongoDB tests and the full test suite.
+![Open Incidents](docs/screenshot/incidents.webp)
 
-### 4. React dashboard
-- Used Code0 to develop the React interface and connect it to backend APIs.
-- Verified frontend tests and the production build.
+### Monitor Configuration
 
-### 5. Debugging and application verification
-- Used Code0 to investigate backend startup configuration and resolve the missing MongoDB environment configuration.
-- Independently started the backend and frontend and verified monitor creation, website checks, check history and incident generation in the browser.
+![Edit Monitor](docs/screenshot/edit-monitor.webp)
+
+## AI-Assisted Development Using Code0
+
+Code0 (VS Code extension) was used throughout the development process for planning, implementation, debugging, and testing.
+
+### 1. Backend Foundation
+
+- **Task:** Plan and implement the Express backend, MongoDB configuration, health endpoint, and centralized error handling.
+- **Code0 contribution:** Assisted with project structure, server configuration, and API implementation.
+- **Independent verification:** Ran backend tests and checked the health endpoint.
+- **Outcome:** Established a working backend foundation.
+
+### 2. Monitoring and Incident Management
+
+- **Task:** Implement monitor management, scheduled health checks, failure detection, and incident recovery.
+- **Code0 contribution:** Assisted with implementing monitoring services, scheduling, and incident-handling logic.
+- **Independent verification:** Tested consecutive failures, incident creation, duplicate prevention, and recovery.
+- **Outcome:** Implemented automated endpoint monitoring and incident tracking.
+
+### 3. MongoDB Integration and Testing
+
+- **Task:** Add MongoDB-backed integration tests for persistence and monitoring behavior.
+- **Code0 contribution:** Assisted with test setup, database URI validation, and integration test implementation.
+- **Independent verification:** Ran the focused MongoDB integration suite and backend test suite.
+- **Outcome:** Five MongoDB integration tests passed successfully.
+
+### 4. React Dashboard
+
+- **Task:** Build a React dashboard connected to backend APIs.
+- **Code0 contribution:** Assisted with dashboard components and API integration.
+- **Independent verification:** Ran frontend tests, built the production bundle, and opened the application in a browser.
+- **Outcome:** Implemented a working dashboard for monitors, check history, and incidents.
+
+### 5. Debugging and End-to-End Verification
+
+- **Task:** Configure and run the complete application locally.
+- **Code0 contribution:** Assisted in identifying configuration issues and debugging startup problems.
+- **Independent verification:** Configured the local environment, started the backend and frontend, and manually checked monitor status, health checks, history, and incidents.
+- **Outcome:** Successfully ran and verified the application locally.
 
 ## Known Limitations
 
